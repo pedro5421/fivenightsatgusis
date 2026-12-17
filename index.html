@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Turno de Noche: Taller de Cuerda</title>
+<meta name="claude:search" content="Juego de terror y supervivencia original: eres el guardia nocturno de un taller de juguetes de cuerda. Vigilas cámaras, cierras compuertas y administras la energía hasta las 6 AM. Parecido a los juegos de vigilante nocturno con cámaras.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0b0a10;--panel:#17141f;--ink:#e8e4f0;--mut:#8b84a0;--acc:#e0a030;--bad:#d94040;--ok:#4cc38a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0a10}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none}
+#app{max-width:900px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:10px;gap:8px}
+.hud{display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums;font-size:15px}
+.hud b{font-size:22px;color:var(--acc)}
+.bar{height:8px;background:#2a2635;border-radius:4px;overflow:hidden;width:120px;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .2s}
+#view{flex:1;min-height:0;position:relative;border:2px solid #2a2635;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2a2438,#0d0b13)}
+#office{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1.2fr 1fr}
+.door{display:flex;align-items:center;justify-content:center;font-size:clamp(48px,14vw,120px);border:0 solid #000;position:relative;background:linear-gradient(#07060b,#15121c)}
+.door.l{border-right-width:6px}.door.r{border-left-width:6px}
+.door.shut{background:repeating-linear-gradient(0deg,#4a4658 0 14px,#3a3648 14px 18px)}
+.door.shut::after{content:"CERRADA";position:absolute;font-size:14px;color:#cfc9de;letter-spacing:3px}
+.desk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mut);text-align:center;padding:10px;font-size:14px}
+.desk .lamp{font-size:54px}
+#cam{position:absolute;inset:0;display:none;flex-direction:column;background:#0a1210}
+#cam.on{display:flex}
+.tabs{display:flex;gap:6px;padding:8px;z-index:2}
+.tabs button{flex:1}
+#cscreen{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;font-size:clamp(50px,14vw,110px);color:#9fe6c0;text-shadow:0 0 14px #3f8}
+#cscreen small{position:absolute;top:8px;left:12px;font-size:14px;text-shadow:none;color:#9fe6c0;letter-spacing:2px}
+#cscreen::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px);animation:fl .12s infinite;pointer-events:none}
+@keyframes fl{50%{opacity:.6}}
+button{font:inherit;background:var(--panel);color:var(--ink);border:1px solid #38334a;border-radius:8px;padding:10px 12px;cursor:pointer;touch-action:manipulation}
+button:active,button.sel{background:var(--acc);color:#111;border-color:var(--acc)}
+.ctrl{display:flex;gap:8px}.ctrl button{flex:1;font-size:15px}
+#dark{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1s}
+#ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(5,4,9,.94);text-align:center;padding:20px;z-index:5}
+#ov h1{margin:0;font-size:clamp(26px,6vw,44px);color:var(--acc)}
+#ov p{margin:0;max-width:520px;color:var(--mut);line-height:1.5}
+#ov button{font-size:18px;padding:12px 28px;background:var(--acc);color:#111}
+#scare{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:#200;font-size:min(60vw,320px);animation:sh .08s infinite}
+@keyframes sh{0%{transform:translate(-8px,4px)}50%{transform:translate(8px,-6px)}100%{transform:translate(-4px,-8px)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud"><span><b id="clk">12 AM</b></span><span>Energía <span class="bar"><i id="pw"></i></span> <span id="pwn">100%</span></span><span id="use"></span></div>
+  <div id="view">
+    <div id="office">
+      <div class="door l" id="dl"></div>
+      <div class="desk"><div class="lamp">🕯️</div><div id="msg">Sobrevive hasta las 6 AM.</div></div>
+      <div class="door r" id="dr"></div>
+    </div>
+    <div id="cam"><div class="tabs" id="tabs"></div><div id="cscreen"></div></div>
+    <div id="dark"></div>
+    <div id="scare"></div>
+    <div id="ov"><h1>Turno de Noche</h1><h1 style="font-size:20px;color:var(--ink)">Taller de Cuerda</h1>
+      <p>Eres el guardia nocturno de un taller de juguetes de cuerda. Cuando cae la noche, los juguetes se despiertan: Gusi 🐛, Tic 🐦 y Mimo 🪆 avanzan desde el escenario hacia tu oficina. Cierra las compuertas cuando estén en la puerta, pero cada cosa gasta energía. Si te quedas sin ella, estás perdido. Mimo solo se mueve cuando NO lo miras por cámara.</p>
+      <p>Teclas: A / D compuertas, Espacio cámaras.</p>
+      <button id="go">Empezar noche</button></div>
+  </div>
+  <div class="ctrl"><button id="bl">Compuerta izq. (A)</button><button id="bc">Cámaras (Espacio)</button><button id="br">Compuerta der. (D)</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const NAMES={stage:'CAM 1 · Escenario',hall:'CAM 2 · Pasillo',left:'CAM 3 · Pasillo izq.',right:'CAM 4 · Pasillo der.'};
+let S=null,timer=null,AC=null;
+function beep(f,d,v){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.value=v||.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function init(){S={t:0,power:100,sh:{left:false,right:false},cam:false,room:'stage',out:0,over:false,
+ en:[{n:'Gusi',e:'🐛',pos:'stage',base:3,side:'left',dt:0,mt:0},
+     {n:'Tic',e:'🐦',pos:'stage',base:3,side:'right',dt:0,mt:0},
+     {n:'Mimo',e:'🪆',pos:'stage',base:2,side:null,dt:0,mt:0}]};
+ $('dark').style.opacity=0;buildTabs();render()}
+function buildTabs(){$('tabs').innerHTML='';Object.keys(NAMES).forEach((k,i)=>{const b=document.createElement('button');b.textContent='CAM '+(i+1);b.onclick=()=>{S.room=k;beep(500,.05);render()};b.dataset.k=k;$('tabs').appendChild(b)})}
+function toggle(s){if(!S||S.over||S.out)return;S.sh[s]=!S.sh[s];beep(S.sh[s]?180:260,.12,.07);render()}
+function togCam(){if(!S||S.over||S.out)return;S.cam=!S.cam;beep(700,.06);render()}
+function scare(e){if(S.over)return;S.over=true;clearInterval(timer);beep(90,.8,.2);$('scare').style.display='flex';$('scare').textContent=e;
+ setTimeout(()=>{$('scare').style.display='none';end(false,e)},1300)}
+function end(win,e){const o=$('ov');o.style.display='flex';
+ o.innerHTML=win?'<h1>¡6 AM!</h1><p>Amaneció y sobreviviste la noche. Los juguetes vuelven a quedarse quietos... por ahora.</p><button id="go">Jugar otra vez</button>'
+ :'<h1>Te atraparon</h1><p>'+(e||'')+' te encontró a las '+hourLabel()+'. La energía es limitada: usa las compuertas solo cuando haga falta.</p><button id="go">Reintentar</button>';
+ $('go').onclick=start}
+function hourLabel(){const h=Math.floor(S.t/45);return (h===0?12:h)+' AM'}
+function move(e,h){
+ if(e.pos==='stage'){e.pos='hall';beep(120,.1,.04)}
+ else if(e.pos==='hall'){e.pos=e.side||(Math.random()<.5?'left':'right');e.dt=0;beep(150,.15,.06)}}
+function tick(){const dt=.1;S.t+=dt;const h=Math.floor(S.t/45);
+ if(h>=6){S.over=true;clearInterval(timer);end(true);return}
+ const rate=.1+(S.sh.left?.17:0)+(S.sh.right?.17:0)+(S.cam?.12:0);
+ S.power=Math.max(0,S.power-rate*dt);
+ if(S.power<=0&&!S.out){S.out=.01;S.sh.left=S.sh.right=false;S.cam=false;$('dark').style.opacity=.85;beep(60,1,.1)}
+ if(S.out){S.out+=dt;if(S.out>9){scare('🐛');return}}
+ for(const e of S.en){
+  const atDoor=e.pos==='left'||e.pos==='right';
+  if(atDoor){e.dt+=dt;
+   if(e.dt>=3.5&&S.sh[e.pos]){e.pos='hall';e.dt=0;beep(110,.1,.05)}
+   else if(e.dt>=5&&!S.sh[e.pos]){scare(e.e);return}}
+  else{ if(e.n==='Mimo'&&S.cam)continue;
+   e.mt+=dt;if(e.mt>=4.5){e.mt=0;if(Math.random()*20<e.base+h*1.6)move(e,h)}}}
+ render()}
+function render(){
+ const h=Math.floor(S.t/45);$('clk').textContent=(h===0?12:h)+' AM';
+ $('pw').style.width=S.power+'%';$('pw').style.background=S.power<25?'var(--bad)':'var(--ok)';
+ $('pwn').textContent=Math.ceil(S.power)+'%';
+ const u=1+(S.sh.left?1:0)+(S.sh.right?1:0)+(S.cam?1:0);$('use').textContent='Uso: '+'▮'.repeat(u);
+ for(const s of ['left','right']){const d=$(s==='left'?'dl':'dr');const e=S.en.find(x=>x.pos===s);
+  d.className='door '+(s==='left'?'l':'r')+(S.sh[s]?' shut':'');
+  d.textContent=(!S.sh[s]&&e&&!S.out)?e.e:''}
+ $('cam').classList.toggle('on',S.cam);
+ [...$('tabs').children].forEach(b=>b.classList.toggle('sel',b.dataset.k===S.room));
+ if(S.cam){const here=S.en.filter(x=>x.pos===S.room).map(x=>x.e).join(' ');
+  $('cscreen').innerHTML='<small>'+NAMES[S.room]+' ● REC</small>'+(here||'<span style="font-size:20px;opacity:.5;text-shadow:none">vacío</span>')}
+ $('msg').textContent=S.out?'Sin energía... todo está oscuro.':(S.cam?'Mirando cámaras':'Sobrevive hasta las 6 AM.');
+ $('bl').classList.toggle('sel',S.sh.left);$('br').classList.toggle('sel',S.sh.right);$('bc').classList.toggle('sel',S.cam)}
+function start(){init();$('ov').style.display='none';clearInterval(timer);timer=setInterval(tick,100)}
+$('go').onclick=start;
+$('bl').onclick=()=>toggle('left');$('br').onclick=()=>toggle('right');$('bc').onclick=togCam;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='a'||k==='arrowleft')toggle('left');else if(k==='d'||k==='arrowright')toggle('right');else if(k===' '){e.preventDefault();togCam()}});
+</script>
+</body>
+</html>
